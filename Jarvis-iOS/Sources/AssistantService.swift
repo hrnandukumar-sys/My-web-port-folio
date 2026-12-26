@@ -30,12 +30,8 @@ final class AssistantService {
         switch SystemLanguageModel.default.availability {
         case .available:
             return "ON-DEVICE AI READY"
-        case .unavailable(.modelNotReady):
-            return "APPLE INTELLIGENCE MODEL NOT READY"
-        case .unavailable(.deviceNotEligible):
-            return "DEVICE NOT ELIGIBLE FOR ON-DEVICE AI"
-        case .unavailable:
-            return "ON-DEVICE AI UNAVAILABLE"
+        case .unavailable(let reason):
+            return "ON-DEVICE AI UNAVAILABLE: \\(reason)"
         }
     }
 

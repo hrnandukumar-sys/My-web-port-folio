@@ -1,10 +1,11 @@
 import AVFoundation
+import Combine
 import Speech
 
 @MainActor
 final class VoiceService: NSObject, ObservableObject {
     @Published private(set) var isRecording = false
-    @Published private(set) var authorizationMessage: String?
+    @Published var authorizationMessage: String?
 
     private let synthesizer = AVSpeechSynthesizer()
     private let engine = AVAudioEngine()
@@ -54,7 +55,7 @@ final class VoiceService: NSObject, ObservableObject {
                 if let result {
                     let transcript = result.bestTranscription.formattedString
                     Task { @MainActor in onText(transcript) }
-                    if result.isFinal { self.stopRecording() }
+                    if result.isFinal { Task { @MainActor in self.stopRecording() } }
                 }
                 if error != nil {
                     Task { @MainActor in self.stopRecording() }
@@ -68,9 +69,7 @@ final class VoiceService: NSObject, ObservableObject {
 
     func stopRecording() {
         if engine.isRunning { engine.stop() }
-        if engine.inputNode.numberOfInputs > 0 {
-            engine.inputNode.removeTap(onBus: 0)
-        }
+        engine.inputNode.removeTap(onBus: 0)
         request?.endAudio()
         task?.cancel()
         request = nil

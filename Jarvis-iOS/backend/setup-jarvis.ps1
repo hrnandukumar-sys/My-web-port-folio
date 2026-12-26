@@ -7,7 +7,12 @@ py -3 -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install --upgrade pip
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 if (-not (Test-Path .env)) {
-  $token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+  # Compatible with Windows PowerShell 5.1 and PowerShell 7.
+  $bytes = New-Object byte[] 32
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  $rng.GetBytes($bytes)
+  $token = [BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+  $rng.Dispose()
   @"
 OLLAMA_URL=http://127.0.0.1:11434
 OLLAMA_MODEL=qwen3.5:4b

@@ -11,9 +11,19 @@ A native SwiftUI starter for a personal, voice-first AI assistant.
 - Local conversation persistence on-device.
 
 ## Requirements
-- macOS with Xcode 16 or later
 - iOS 18+ deployment target
-- XcodeGen (install with `brew install xcodegen`)
+- For local iOS builds: macOS with Xcode 16 or later and XcodeGen (`brew install xcodegen`)
+- Windows is supported for editing source, Git operations, backend development, and triggering GitHub Actions. It cannot run Apple's Xcode build tools locally.
+
+## Windows development workflow
+1. Install Git for Windows and Visual Studio Code.
+2. Clone the repository and switch to the `jarvis-ios` branch:
+   `git clone https://github.com/hrnandukumar-sys/My-web-port-folio.git`
+   `cd My-web-port-folio`
+   `git switch jarvis-ios`
+3. Open `Jarvis-iOS` in VS Code and edit the Swift files. Swift syntax highlighting is available, but a Windows editor cannot compile the iOS app.
+4. Push changes to `jarvis-ios`. The GitHub Actions workflow at `.github/workflows/jarvis-ios.yml` uses a hosted macOS runner to generate the Xcode project and build for the iPhone 16 Pro simulator.
+5. Check the repository Actions tab for the build result. A successful simulator build is not the same as a signed installable IPA.
 
 ## Generate and run
 From this directory:

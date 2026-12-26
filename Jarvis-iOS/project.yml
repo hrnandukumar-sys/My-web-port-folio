@@ -2,7 +2,7 @@ name: Jarvis
 options:
   bundleIdPrefix: com.nk.jarvis
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "26.0"
 settings:
   SWIFT_VERSION: "5.10"
   TARGETED_DEVICE_FAMILY: "1"

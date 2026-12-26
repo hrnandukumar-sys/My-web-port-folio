@@ -36,7 +36,7 @@ final class AssistantViewModel: ObservableObject {
             voice.speak(response)
         } catch {
             let detail = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-            messages.append(ChatMessage(role: .assistant, text: "JARVIS connection issue: \\(detail)"))
+            messages.append(ChatMessage(role: .assistant, text: "JARVIS connection issue: \(detail)"))
         }
     }
 

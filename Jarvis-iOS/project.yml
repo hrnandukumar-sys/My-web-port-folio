@@ -1,0 +1,24 @@
+name: Jarvis
+options:
+  bundleIdPrefix: com.nk.jarvis
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  SWIFT_VERSION: "5.10"
+  TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Jarvis:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      path: Info.plist
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.nk.jarvis.iphone
+      PRODUCT_NAME: JARVIS
+      INFOPLIST_KEY_CFBundleDisplayName: JARVIS
+      GENERATE_INFOPLIST_FILE: YES
+      TARGETED_DEVICE_FAMILY: "1"
+      SUPPORTS_MACCATALYST: NO
+      SWIFT_EMIT_LOC_STRINGS: YES

@@ -1,69 +1,66 @@
-# JARVIS for iPhone 16 Pro
+# JARVIS for iPhone 16 Pro — local AI + private remote access
 
-A native SwiftUI starter for a personal, voice-first AI assistant.
+Native SwiftUI voice assistant with a Windows-hosted Ollama/Qwen engine. The iPhone connects from anywhere through a private Tailscale tailnet; no paid AI API or public cloud hosting is required.
 
-## Current starter scope
-- Native iPhone interface designed for modern iPhone displays.
-- Speech-to-text using Apple's Speech framework (permission required).
-- Spoken responses using AVSpeechSynthesizer.
-- Text chat interface and quick prompt chips.
-- Pluggable assistant API client. The default endpoint is intentionally unconfigured.
-- Local conversation persistence on-device.
+## Architecture
 
-## Requirements
-- iOS 18+ deployment target
-- For local iOS builds: macOS with Xcode 16 or later and XcodeGen (`brew install xcodegen`)
-- Windows is supported for editing source, Git operations, backend development, and triggering GitHub Actions. It cannot run Apple's Xcode build tools locally.
+iPhone JARVIS → HTTPS over private Tailscale network → Tailscale Serve → loopback-only FastAPI gateway → local Ollama → Qwen 3.5 4B.
 
-## Windows development workflow
-1. Install Git for Windows and Visual Studio Code.
-2. Clone the repository and switch to the `jarvis-ios` branch:
-   `git clone https://github.com/hrnandukumar-sys/My-web-port-folio.git`
-   `cd My-web-port-folio`
-   `git switch jarvis-ios`
-3. Open `Jarvis-iOS` in VS Code and edit the Swift files. Swift syntax highlighting is available, but a Windows editor cannot compile the iOS app.
-4. Push changes to `jarvis-ios`. The GitHub Actions workflow at `.github/workflows/jarvis-ios.yml` uses a hosted macOS runner to generate the Xcode project and build for the iPhone 16 Pro simulator.
-5. Check the repository Actions tab for the build result. A successful simulator build is not the same as a signed installable IPA.
+Tailscale Personal currently costs $0 for personal, non-commercial use, supports up to six users and unlimited user devices. Tailscale Serve shares a local service only with tailnet devices and can provision HTTPS. See [Personal pricing](https://tailscale.com/pricing?plan=personal) and [Serve documentation](https://tailscale.com/docs/features/tailscale-serve).
 
-## Generate and run
-From this directory:
+## Windows setup
 
-```bash
-xcodegen generate
-open Jarvis.xcodeproj
-```
-
-Select an iPhone 16 Pro simulator or a connected device, set your signing team, then Build & Run.
-
-## Connect your AI engine
-Set `JARVIS_API_BASE_URL` in the Xcode scheme's Run > Arguments > Environment Variables. The starter expects an OpenAI-compatible chat-completions endpoint at `/v1/chat/completions`.
-
-For local Qwen/Ollama:
-1. Run Ollama on a computer reachable from the iPhone on the same trusted network.
-2. Configure a secure HTTPS reverse proxy or trusted development tunnel. Do not expose Ollama directly to the public internet.
-3. Set the base URL to that HTTPS origin and configure the model name in `AssistantService.swift`.
-4. Add authentication on the server. Never embed a long-lived API key in the iOS app.
-
-The app currently uses a placeholder model name and will respond locally with a setup message until an endpoint is configured.
-
-## iOS capability boundaries
-- iOS does not allow an ordinary app to continuously listen for a custom wake word in the background. Use the in-app microphone button, Shortcuts, widgets, or supported system entry points.
-- Calls, messages, settings, and other sensitive actions must use approved APIs, user consent, and system permission prompts.
-- Speech recognition and microphone access require explicit permission.
-- Background execution is limited by iOS. This app does not claim always-on operation.
+1. Install [Ollama for Windows](https://ollama.com/download/windows), [Tailscale for Windows](https://tailscale.com/download/windows), and Python 3.11+.
+2. Install Tailscale on your iPhone from the App Store. Sign in to the same Tailscale account on both devices and connect the VPN on each.
+3. In PowerShell, run `ollama pull qwen3.5:4b` (one-time model download).
+4. Open PowerShell in `Jarvis-iOS\backend`:
+   ```powershell
+   Set-ExecutionPolicy -Scope Process Bypass
+   .\setup-jarvis.ps1
+   ```
+   This creates a Python virtual environment, installs the gateway and generates a private random API token in the local `.env` file.
+5. Start the gateway:
+   ```powershell
+   .\start-jarvis.ps1
+   ```
+   Keep this terminal open. The gateway listens only on `127.0.0.1:8000`.
+6. In a second PowerShell window, run:
+   ```powershell
+   tailscale serve 8000
+   ```
+   Complete any first-time HTTPS enablement prompt. Copy the private HTTPS URL printed by Tailscale (for example, `https://your-pc.your-tailnet.ts.net`). Do not enable Funnel or router port forwarding.
+7. In JARVIS on iPhone, open Connection Settings and enter the exact HTTPS URL and the value of `JARVIS_API_TOKEN` from `backend\.env`. The app stores the token in iOS Keychain.
 
 ## Security
-- No credentials are committed.
-- Do not store provider secrets in source code or UserDefaults.
-- Use HTTPS and server-side secret storage for production.
-- Review privacy disclosures before App Store distribution.
 
-## Project structure
-- `JarvisApp.swift` — app entry
-- `ContentView.swift` — assistant interface
-- `VoiceService.swift` — speech recognition and text-to-speech
-- `AssistantService.swift` — backend integration point
-- `Info.plist` — required privacy usage descriptions
-- `project.yml` — XcodeGen project definition
+- Ollama remains on loopback; it is never directly internet-accessible.
+- FastAPI gateway also binds only to loopback.
+- Tailscale Serve makes the gateway reachable only to authenticated members/devices in your private tailnet.
+- Every chat request requires a random bearer token; the app stores it in Keychain, not UserDefaults.
+- Never commit `.env`, share the token, expose ports 8000/11434 on your router, or enable Tailscale Funnel.
+- Remove unknown devices from your tailnet and keep software updated.
 
-This is the initial implementation scaffold; build and device testing in Xcode are still required.
+## Costs and limitations
+
+- Software can be ₹0 for personal/non-commercial use, assuming existing PC, iPhone and internet. Electricity and data usage are still yours.
+- Your PC must remain powered on, awake, online, and running Ollama, the gateway and Tailscale.
+- Performance depends on PC RAM/CPU/GPU. Qwen is downloaded once and uses local storage and memory.
+- Remote access requires Tailscale connected on the iPhone. It is private, not a public URL.
+- Free Tailscale Personal is for personal, non-commercial use; check its current terms before business use.
+- Windows can edit/build the backend but cannot run Xcode. A Mac/Xcode environment is still required to compile and install the native iOS app. GitHub Actions currently builds an unsigned simulator target, not a signed device IPA.
+
+## Backend files
+
+- `backend/app.py` — authenticated OpenAI-compatible gateway to local Ollama.
+- `backend/setup-jarvis.ps1` — installs Python dependencies and generates a token.
+- `backend/start-jarvis.ps1` — checks/downloads Qwen and starts the local gateway.
+- `backend/.env.example` — safe template; do not place real secrets in Git.
+
+## App files
+
+- `Sources/AssistantService.swift` — authenticated API client.
+- `Sources/KeychainStore.swift` — secure token storage.
+- `Sources/ConnectionSettingsView.swift` — endpoint configuration UI.
+- `Sources/VoiceService.swift` — Apple speech recognition and text-to-speech.
+
+This is still an implementation in progress. Build, network, permission and physical-device testing are required before relying on it.

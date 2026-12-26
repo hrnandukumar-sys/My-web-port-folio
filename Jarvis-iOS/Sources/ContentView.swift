@@ -3,9 +3,8 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var assistant: AssistantViewModel
     @FocusState private var inputFocused: Bool
-    @State private var showingConnectionSettings = false
 
-    private let quickActions = ["Summarise my day", "Create a reminder", "Think through an idea"]
+    private let quickActions = ["Summarise my day", "Help me plan my week", "Think through an idea"]
 
     var body: some View {
         ZStack {
@@ -20,18 +19,15 @@ struct ContentView: View {
                                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                 .tracking(2.4)
                                 .foregroundStyle(.cyan.opacity(0.8))
-                            if assistant.messages.count <= 1 {
-                                quickActionPanel
-                            }
+                            if assistant.messages.count <= 1 { quickActionPanel }
                             LazyVStack(spacing: 14) {
                                 ForEach(assistant.messages) { message in
-                                    MessageBubble(message: message)
-                                        .id(message.id)
+                                    MessageBubble(message: message).id(message.id)
                                 }
                                 if assistant.isThinking {
                                     HStack {
                                         ProgressView().tint(.cyan)
-                                        Text("JARVIS is thinking…")
+                                        Text("JARVIS is thinking on this iPhone…")
                                             .font(.caption).foregroundStyle(.white.opacity(0.6))
                                         Spacer()
                                     }.padding(.horizontal)
@@ -42,22 +38,17 @@ struct ContentView: View {
                         .padding(.bottom, 20)
                     }
                     .onChange(of: assistant.messages.count) { _, _ in
-                        if let last = assistant.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+                        if let last = assistant.messages.last {
+                            withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                        }
                     }
                 }
                 composer
             }
         }
-        .sheet(isPresented: $showingConnectionSettings) {
-            ConnectionSettingsView()
-        }
-        .alert("Voice input", isPresented: Binding(
-            get: { assistant.voice.authorizationMessage != nil },
-            set: { if !$0 { assistant.voice.authorizationMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) { assistant.voice.authorizationMessage = nil }
-        } message: {
-            Text(assistant.voice.authorizationMessage ?? "")
+        .task { assistant.refreshAvailability() }
+        .onChange(of: assistant.voice.authorizationMessage) { _, message in
+            if let message { assistant.status = message }
         }
     }
 
@@ -67,21 +58,11 @@ struct ContentView: View {
                 Text("J.A.R.V.I.S")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .tracking(3).foregroundStyle(.white)
-                Text("PERSONAL INTELLIGENCE")
+                Text("PRIVATE • ON-DEVICE INTELLIGENCE")
                     .font(.system(size: 8, weight: .medium, design: .monospaced))
-                    .tracking(2).foregroundStyle(.cyan.opacity(0.7))
+                    .tracking(1.5).foregroundStyle(.cyan.opacity(0.7))
             }
             Spacer()
-            Button {
-                showingConnectionSettings = true
-            } label: {
-                Image(systemName: "network")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.cyan)
-                    .frame(width: 40, height: 40)
-                    .background(.white.opacity(0.07), in: Circle())
-            }
-            .accessibilityLabel("Connection settings")
             Button {
                 assistant.clearConversation()
             } label: {

@@ -31,11 +31,11 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build for iPhone 16 Pro simulator
+      - name: Build for iOS Simulator
         run: |
           xcodebuild \
             -project Jarvis.xcodeproj \
             -scheme Jarvis \
-            -destination 'platform=iOS Simulator,name=iPhone 16 Pro' \
+            -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build

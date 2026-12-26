@@ -35,7 +35,8 @@ final class AssistantViewModel: ObservableObject {
             messages.append(ChatMessage(role: .assistant, text: response))
             voice.speak(response)
         } catch {
-            messages.append(ChatMessage(role: .assistant, text: "I couldn't reach the AI service. Check your secure endpoint and network connection."))
+            let detail = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            messages.append(ChatMessage(role: .assistant, text: "JARVIS connection issue: \\(detail)"))
         }
     }
 

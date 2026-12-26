@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var assistant: AssistantViewModel
     @FocusState private var inputFocused: Bool
+    @State private var showingConnectionSettings = false
 
     private let quickActions = ["Summarise my day", "Create a reminder", "Think through an idea"]
 
@@ -47,6 +48,9 @@ struct ContentView: View {
                 composer
             }
         }
+        .sheet(isPresented: $showingConnectionSettings) {
+            ConnectionSettingsView()
+        }
         .alert("Voice input", isPresented: Binding(
             get: { assistant.voice.authorizationMessage != nil },
             set: { if !$0 { assistant.voice.authorizationMessage = nil } }
@@ -68,6 +72,16 @@ struct ContentView: View {
                     .tracking(2).foregroundStyle(.cyan.opacity(0.7))
             }
             Spacer()
+            Button {
+                showingConnectionSettings = true
+            } label: {
+                Image(systemName: "network")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.cyan)
+                    .frame(width: 40, height: 40)
+                    .background(.white.opacity(0.07), in: Circle())
+            }
+            .accessibilityLabel("Connection settings")
             Button {
                 assistant.clearConversation()
             } label: {

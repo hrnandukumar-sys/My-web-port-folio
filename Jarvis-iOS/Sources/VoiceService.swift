@@ -11,7 +11,7 @@ final class VoiceService: NSObject, ObservableObject {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-IN"))
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
 
     func requestPermissions() async -> Bool {
         let speech = await withCheckedContinuation { continuation in
@@ -27,8 +27,8 @@ final class VoiceService: NSObject, ObservableObject {
 
     func startRecording(onText: @escaping (String) -> Void) async {
         guard await requestPermissions() else { return }
-        guard let recognizer, recognizer.isAvailable else {
-            authorizationMessage = "Speech recognition is currently unavailable."
+        guard let recognizer, recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
+            authorizationMessage = "On-device speech recognition is not available for this language on your current iOS setup. You can still type to JARVIS."
             return
         }
 
@@ -40,6 +40,7 @@ final class VoiceService: NSObject, ObservableObject {
 
             let recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
             recognitionRequest.shouldReportPartialResults = true
+            recognitionRequest.requiresOnDeviceRecognition = true
             request = recognitionRequest
 
             let input = engine.inputNode
@@ -81,7 +82,7 @@ final class VoiceService: NSObject, ObservableObject {
     func speak(_ text: String) {
         synthesizer.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-IN")
+        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         synthesizer.speak(utterance)
     }

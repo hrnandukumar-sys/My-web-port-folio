@@ -1,66 +1,60 @@
-# JARVIS for iPhone 16 Pro — local AI + private remote access
+# JARVIS for iPhone 16 Pro — fully on-device
 
-Native SwiftUI voice assistant with a Windows-hosted Ollama/Qwen engine. The iPhone connects from anywhere through a private Tailscale tailnet; no paid AI API or public cloud hosting is required.
+Native SwiftUI assistant designed to run its AI model directly on the iPhone 16 Pro using Apple's Foundation Models framework. No Windows Ollama service, external AI API, hosted backend, API key, subscription, or laptop connection is used by the app.
 
 ## Architecture
 
-iPhone JARVIS → HTTPS over private Tailscale network → Tailscale Serve → loopback-only FastAPI gateway → local Ollama → Qwen 3.5 4B.
+iPhone 16 Pro → Apple Foundation Models (SystemLanguageModel) → local conversation history (UserDefaults) → Apple speech synthesis.
 
-Tailscale Personal currently costs $0 for personal, non-commercial use, supports up to six users and unlimited user devices. Tailscale Serve shares a local service only with tailnet devices and can provision HTTPS. See [Personal pricing](https://tailscale.com/pricing?plan=personal) and [Serve documentation](https://tailscale.com/docs/features/tailscale-serve).
+Speech input uses Apple's Speech framework with requiresOnDeviceRecognition = true. The app refuses network speech recognition rather than silently sending audio to a server.
 
-## Windows setup
+## Requirements
 
-1. Install [Ollama for Windows](https://ollama.com/download/windows), [Tailscale for Windows](https://tailscale.com/download/windows), and Python 3.11+.
-2. Install Tailscale on your iPhone from the App Store. Sign in to the same Tailscale account on both devices and connect the VPN on each.
-3. In PowerShell, run `ollama pull qwen3.5:4b` (one-time model download).
-4. Open PowerShell in `Jarvis-iOS\backend`:
-   ```powershell
-   Set-ExecutionPolicy -Scope Process Bypass
-   .\setup-jarvis.ps1
-   ```
-   This creates a Python virtual environment, installs the gateway and generates a private random API token in the local `.env` file.
-5. Start the gateway:
-   ```powershell
-   .\start-jarvis.ps1
-   ```
-   Keep this terminal open. The gateway listens only on `127.0.0.1:8000`.
-6. In a second PowerShell window, run:
-   ```powershell
-   tailscale serve 8000
-   ```
-   Complete any first-time HTTPS enablement prompt. Copy the private HTTPS URL printed by Tailscale (for example, `https://your-pc.your-tailnet.ts.net`). Do not enable Funnel or router port forwarding.
-7. In JARVIS on iPhone, open Connection Settings and enter the exact HTTPS URL and the value of `JARVIS_API_TOKEN` from `backend\.env`. The app stores the token in iOS Keychain.
+- iPhone 16 Pro running iOS 26 or later.
+- Apple Intelligence enabled and its on-device model downloaded and ready.
+- Sufficient free storage and battery for Apple Intelligence.
+- Microphone and Speech Recognition permissions for voice input.
+- Xcode 26 or later to build the app.
 
-## Security
+The app checks model availability at runtime. If the Apple model is unavailable or still downloading, it displays that state and does not fall back to a cloud service.
 
-- Ollama remains on loopback; it is never directly internet-accessible.
-- FastAPI gateway also binds only to loopback.
-- Tailscale Serve makes the gateway reachable only to authenticated members/devices in your private tailnet.
-- Every chat request requires a random bearer token; the app stores it in Keychain, not UserDefaults.
-- Never commit `.env`, share the token, expose ports 8000/11434 on your router, or enable Tailscale Funnel.
-- Remove unknown devices from your tailnet and keep software updated.
+## Zero recurring cost design
 
-## Costs and limitations
+- No paid AI API or token billing.
+- No backend or cloud hosting.
+- No subscription or analytics SDK.
+- AI inference runs on-device.
+- Conversation history is stored locally in the app container.
 
-- Software can be ₹0 for personal/non-commercial use, assuming existing PC, iPhone and internet. Electricity and data usage are still yours.
-- Your PC must remain powered on, awake, online, and running Ollama, the gateway and Tailscale.
-- Performance depends on PC RAM/CPU/GPU. Qwen is downloaded once and uses local storage and memory.
-- Remote access requires Tailscale connected on the iPhone. It is private, not a public URL.
-- Free Tailscale Personal is for personal, non-commercial use; check its current terms before business use.
-- Windows can edit/build the backend but cannot run Xcode. A Mac/Xcode environment is still required to compile and install the native iOS app. GitHub Actions currently builds an unsigned simulator target, not a signed device IPA.
+The app itself can be used without an internet connection after Apple Intelligence has been enabled and its model is ready. Initial iOS/Apple Intelligence setup and model downloads may require Wi-Fi and consume data. Normal carrier data, electricity, and device costs are not included.
 
-## Backend files
+## Current capabilities
 
-- `backend/app.py` — authenticated OpenAI-compatible gateway to local Ollama.
-- `backend/setup-jarvis.ps1` — installs Python dependencies and generates a token.
-- `backend/start-jarvis.ps1` — checks/downloads Qwen and starts the local gateway.
-- `backend/.env.example` — safe template; do not place real secrets in Git.
+- Text chat using the on-device Apple Foundation Model.
+- Bounded recent conversation context, reconstructed from local chat history.
+- Local conversation persistence and clear-history control.
+- Voice input with on-device speech recognition only (availability depends on language/device configuration).
+- Spoken responses using iOS text-to-speech.
+- Futuristic SwiftUI interface and quick prompts.
 
-## App files
+## Important limitations
 
-- `Sources/AssistantService.swift` — authenticated API client.
-- `Sources/KeychainStore.swift` — secure token storage.
-- `Sources/ConnectionSettingsView.swift` — endpoint configuration UI.
-- `Sources/VoiceService.swift` — Apple speech recognition and text-to-speech.
+- This is not a replacement for a large cloud assistant. The on-device model has a smaller context window and may be less capable at complex reasoning, coding, live research, and current information.
+- No live web search, remote data, or cloud fallback is included.
+- The model is supplied and managed by iOS; JARVIS does not download its own Qwen model.
+- Speech recognition is explicitly constrained to on-device mode. If the selected language recognizer does not support on-device recognition, use text input or change to a supported on-device language.
+- iOS does not allow an ordinary third-party app to continuously listen for a custom wake word in the background. Voice interaction starts when the user opens JARVIS and taps the microphone.
+- Local chat history is app-private, but this initial implementation does not yet encrypt the conversation database separately.
 
-This is still an implementation in progress. Build, network, permission and physical-device testing are required before relying on it.
+## Build and install
+
+This repository includes an XcodeGen project definition and GitHub Actions simulator-build workflow. GitHub Actions can compile an unsigned simulator build on a hosted macOS runner. Installing a native app on a physical iPhone still requires a signed build and a supported Apple development signing workflow. A free Apple developer account can be used for personal testing, but free provisioning has time limits and requires periodic reinstallation/re-signing. Paid Apple Developer Program membership is not required for the source code or on-device AI runtime.
+
+## Source
+
+- Sources/AssistantService.swift — Apple Foundation Models integration; no network client.
+- Sources/AssistantViewModel.swift — chat state and local persistence.
+- Sources/VoiceService.swift — on-device speech recognition and local text-to-speech.
+- Sources/ContentView.swift — native SwiftUI interface.
+
+This is an implementation update, not a claim of a successful build or physical-device test. The GitHub Actions build and on-device runtime still need verification.
